@@ -5346,35 +5346,11 @@
             </div>
 
             <div id="pm-coming-home-panel" class="personal-only pm-flex lg:col-span-2 p-5 bg-white/10 rounded-2xl backdrop-blur-xl shadow-lg h-fit flex-col">
-                <div class="mb-4">
-                    <h2 class="text-lg font-semibold text-white flex items-center mb-1">
-                        <span data-lucide="heart" class="w-5 h-5 mr-2 text-pink-400"></span>
-                        Coming Home
-                    </h2>
-                    <p class="text-sm font-medium text-white/70">Ireland → Malta · Dec 5</p>
-                </div>
-
-                <div class="grid grid-cols-3 gap-2 mb-5">
-                    <div class="pm-countdown-cell">
-                        <div id="pm-cd-weeks" class="pm-countdown-num">--</div>
-                        <div class="pm-countdown-lbl">Weeks</div>
-                    </div>
-                    <div class="pm-countdown-cell">
-                        <div id="pm-cd-days" class="pm-countdown-num">--</div>
-                        <div class="pm-countdown-lbl">Days</div>
-                    </div>
-                    <div class="pm-countdown-cell">
-                        <div id="pm-cd-hours" class="pm-countdown-num">--</div>
-                        <div class="pm-countdown-lbl">Hours</div>
-                    </div>
-                </div>
-                <p id="pm-cd-total" class="text-center text-xs font-medium text-white/60 -mt-2 mb-4">--</p>
-
-                <div class="border-t border-white/10 pt-4">
-                    <h3 class="text-sm font-semibold uppercase tracking-wider text-white/65 mb-3 flex items-center">
-                        <span data-lucide="globe" class="w-3.5 h-3.5 mr-1.5"></span>
+                <div>
+                    <h2 class="text-lg font-semibold text-white flex items-center mb-3">
+                        <span data-lucide="globe" class="w-5 h-5 mr-2 text-sky-300"></span>
                         World Clocks
-                    </h3>
+                    </h2>
                     <div class="grid grid-cols-2 gap-2">
                         <div class="pm-clock-card" data-tz="Europe/Malta">
                             <div class="pm-clock-flag">🇲🇹</div>
@@ -5382,9 +5358,9 @@
                             <div class="pm-clock-time" data-role="time">--:--</div>
                             <div class="pm-clock-date" data-role="date">--</div>
                         </div>
-                        <div class="pm-clock-card" data-tz="Europe/Dublin">
-                            <div class="pm-clock-flag">🇮🇪</div>
-                            <div class="pm-clock-label">Ireland</div>
+                        <div class="pm-clock-card" id="pm-random-clock" data-tz="Europe/Dublin" title="Random time zone — changes every visit">
+                            <div class="pm-clock-flag" data-role="flag">🌍</div>
+                            <div class="pm-clock-label" data-role="label">Random</div>
                             <div class="pm-clock-time" data-role="time">--:--</div>
                             <div class="pm-clock-date" data-role="date">--</div>
                         </div>
@@ -5921,7 +5897,7 @@
         </div>
     </div>
 
-    <div id="version-timestamp">Last Update 27/11/2026 - 14:26</div>
+    <div id="version-timestamp">Last Update 07/12/2026 - 01:44</div>
     
     <style>
         .custom-scroll::-webkit-scrollbar { height: 8px; }
@@ -7890,6 +7866,85 @@
                 hoursEl.textContent = hours;
                 if (totalEl) totalEl.textContent = `${totalDays} days · ${totalHours.toLocaleString()} hours total`;
             };
+
+            // -------- Random world clock (new pick on every page load) --------
+            (() => {
+                const RANDOM_ZONES = [
+                    ['America/New_York', '🇺🇸', 'New York'],
+                    ['America/Los_Angeles', '🇺🇸', 'Los Angeles'],
+                    ['America/Chicago', '🇺🇸', 'Chicago'],
+                    ['America/Anchorage', '🇺🇸', 'Alaska'],
+                    ['Pacific/Honolulu', '🇺🇸', 'Hawaii'],
+                    ['America/Toronto', '🇨🇦', 'Toronto'],
+                    ['America/Vancouver', '🇨🇦', 'Vancouver'],
+                    ['America/Mexico_City', '🇲🇽', 'Mexico'],
+                    ['America/Havana', '🇨🇺', 'Cuba'],
+                    ['America/Jamaica', '🇯🇲', 'Jamaica'],
+                    ['America/Bogota', '🇨🇴', 'Colombia'],
+                    ['America/Lima', '🇵🇪', 'Peru'],
+                    ['America/Santiago', '🇨🇱', 'Chile'],
+                    ['America/Argentina/Buenos_Aires', '🇦🇷', 'Argentina'],
+                    ['America/Sao_Paulo', '🇧🇷', 'Brazil'],
+                    ['Atlantic/Reykjavik', '🇮🇸', 'Iceland'],
+                    ['Europe/London', '🇬🇧', 'UK'],
+                    ['Europe/Dublin', '🇮🇪', 'Ireland'],
+                    ['Europe/Lisbon', '🇵🇹', 'Portugal'],
+                    ['Europe/Madrid', '🇪🇸', 'Spain'],
+                    ['Europe/Paris', '🇫🇷', 'France'],
+                    ['Europe/Rome', '🇮🇹', 'Italy'],
+                    ['Europe/Berlin', '🇩🇪', 'Germany'],
+                    ['Europe/Amsterdam', '🇳🇱', 'Netherlands'],
+                    ['Europe/Zurich', '🇨🇭', 'Switzerland'],
+                    ['Europe/Stockholm', '🇸🇪', 'Sweden'],
+                    ['Europe/Oslo', '🇳🇴', 'Norway'],
+                    ['Europe/Helsinki', '🇫🇮', 'Finland'],
+                    ['Europe/Warsaw', '🇵🇱', 'Poland'],
+                    ['Europe/Athens', '🇬🇷', 'Greece'],
+                    ['Europe/Istanbul', '🇹🇷', 'Turkey'],
+                    ['Europe/Kyiv', '🇺🇦', 'Ukraine'],
+                    ['Europe/Moscow', '🇷🇺', 'Moscow'],
+                    ['Africa/Cairo', '🇪🇬', 'Egypt'],
+                    ['Africa/Casablanca', '🇲🇦', 'Morocco'],
+                    ['Africa/Tunis', '🇹🇳', 'Tunisia'],
+                    ['Africa/Nairobi', '🇰🇪', 'Kenya'],
+                    ['Africa/Johannesburg', '🇿🇦', 'South Africa'],
+                    ['Indian/Mauritius', '🇲🇺', 'Mauritius'],
+                    ['Asia/Dubai', '🇦🇪', 'Dubai'],
+                    ['Asia/Riyadh', '🇸🇦', 'Saudi Arabia'],
+                    ['Asia/Tehran', '🇮🇷', 'Iran'],
+                    ['Asia/Karachi', '🇵🇰', 'Pakistan'],
+                    ['Asia/Kolkata', '🇮🇳', 'India'],
+                    ['Asia/Kathmandu', '🇳🇵', 'Nepal'],
+                    ['Indian/Maldives', '🇲🇻', 'Maldives'],
+                    ['Asia/Bangkok', '🇹🇭', 'Thailand'],
+                    ['Asia/Ho_Chi_Minh', '🇻🇳', 'Vietnam'],
+                    ['Asia/Singapore', '🇸🇬', 'Singapore'],
+                    ['Asia/Manila', '🇵🇭', 'Philippines'],
+                    ['Asia/Hong_Kong', '🇭🇰', 'Hong Kong'],
+                    ['Asia/Shanghai', '🇨🇳', 'China'],
+                    ['Asia/Seoul', '🇰🇷', 'South Korea'],
+                    ['Asia/Tokyo', '🇯🇵', 'Japan'],
+                    ['Australia/Perth', '🇦🇺', 'Perth'],
+                    ['Australia/Sydney', '🇦🇺', 'Sydney'],
+                    ['Pacific/Auckland', '🇳🇿', 'New Zealand'],
+                    ['Pacific/Fiji', '🇫🇯', 'Fiji']
+                ];
+                const card = document.getElementById('pm-random-clock');
+                if (!card) return;
+                // Only keep zones this browser actually supports
+                const usable = RANDOM_ZONES.filter(([tz]) => {
+                    try { new Intl.DateTimeFormat('en-GB', { timeZone: tz }); return true; }
+                    catch (e) { return false; }
+                });
+                if (!usable.length) return;
+                const [tz, flag, label] = usable[Math.floor(Math.random() * usable.length)];
+                card.setAttribute('data-tz', tz);
+                card.title = `${label} · ${tz.replace(/_/g, ' ')} (random — changes every visit)`;
+                const flagEl = card.querySelector('[data-role="flag"]');
+                const labelEl = card.querySelector('[data-role="label"]');
+                if (flagEl) flagEl.textContent = flag;
+                if (labelEl) labelEl.textContent = label;
+            })();
 
             // -------- World clocks --------
             const updatePmClocks = () => {

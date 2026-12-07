@@ -2771,6 +2771,15 @@
                 <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-dark-primary"></div>
             </div>
         </button>
+        <!-- Only visible while the Christmas theme is on: turns off snow / Santa / swinging & twinkling bits -->
+        <button id="menu-toggle-xmas-still" aria-pressed="false" class="slide-item slide-item-5 relative w-12 h-12 rounded-xl bg-white/90 backdrop-blur-md border border-gray-200 shadow-md hover:bg-white transition-colors flex items-center justify-center group">
+            <span data-lucide="snowflake" class="w-5 h-5"></span>
+            <span class="xmas-still-slash" aria-hidden="true"></span>
+            <div class="menu-tooltip px-2 py-1 bg-dark-primary text-white text-xs font-bold rounded shadow-lg whitespace-nowrap">
+                <span id="menu-toggle-xmas-still-label">Stop animations</span>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-dark-primary"></div>
+            </div>
+        </button>
     </div>
     
     <div id="weekly-timetable-modal" class="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center p-4 opacity-0 pointer-events-none transition duration-300 z-50">
@@ -2889,7 +2898,7 @@
         </div>
     </div>
 
-    <div id="version-timestamp" class="text-dark-secondary">Last Update 30/11/2026 - 11:25</div>
+    <div id="version-timestamp" class="text-dark-secondary">Last Update 07/12/2026 - 01:44</div>
     </body>
 
     <style>
@@ -4309,6 +4318,30 @@
         html.christmas #calendar-grid .bg-blue-50\/30 { background-color: #fef9c3 !important; }
         html.christmas #today-btn { background-color: #dc2626 !important; }
 
+        /* ---------- "Stop animations" button (only shown while Christmas is on) ---------- */
+        #menu-toggle-xmas-still { display: none; }
+        html.christmas #menu-toggle-xmas-still { display: flex; }
+        #sliding-menu-wrapper.active .slide-item-5 { transition-delay: 0.25s; }
+        #menu-toggle-xmas-still svg { color: #0ea5e9; transition: color .3s; }
+        #menu-toggle-xmas-still .xmas-still-slash {
+            position: absolute; left: 50%; top: 50%; width: 26px; height: 2.5px; border-radius: 2px;
+            background: #dc2626; box-shadow: 0 0 0 1.5px #fff;
+            transform: translate(-50%, -50%) rotate(-45deg) scaleX(0);
+            transition: transform .25s ease; pointer-events: none;
+        }
+        html.xmas-still #menu-toggle-xmas-still { background-color: #f1f5f9 !important; border-color: #fca5a5 !important; }
+        html.xmas-still #menu-toggle-xmas-still svg { color: #94a3b8; }
+        html.xmas-still #menu-toggle-xmas-still .xmas-still-slash { transform: translate(-50%, -50%) rotate(-45deg) scaleX(1); }
+
+        /* ---------- Still mode: keep the look, drop everything that moves ---------- */
+        html.christmas.xmas-still #xmas-snow,
+        html.christmas.xmas-still #xmas-snow-front,
+        html.xmas-still #xmas-sleigh,
+        html.xmas-still .xmas-puff { display: none !important; }
+        html.xmas-still #xmas-garland .xg-light,
+        html.christmas.xmas-still #assignments-card::after,
+        html.christmas.xmas-still #uom-card > div:first-child h2::after { animation: none !important; }
+
         @media (prefers-reduced-motion: reduce) {
             #xmas-garland .xg-light, #xmas-alert, #xmas-alert .xmas-alert-icon,
             html.christmas #assignments-card::after, html.christmas #uom-card > div:first-child h2::after { animation: none !important; }
@@ -4318,11 +4351,14 @@
     (function () {
         const KEY = 'christmasTheme';
         const ALERT_KEY = 'christmasAlertDismissed';
+        const STILL_KEY = 'christmasStill';          // "Stop animations" (per device)
         const TZ = 'Europe/Malta';                 // unlock is always on Malta time
         const SEASON_END_JAN_DAY = 6;              // theme stays available until 6 January
         const root = document.documentElement;
         const isOn = () => root.classList.contains('christmas');
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const isStill = () => root.classList.contains('xmas-still');
+        const noMotion = () => reduceMotion || isStill();
         // Add ?xmasPreview to the URL to try the theme before 1 December
         const PREVIEW = /[?&]xmasPreview\b/.test(location.search);
         // const PREVIEW = true;
@@ -4344,6 +4380,7 @@
 
         // Restore straight away so there's no flash (only in season)
         try { if (localStorage.getItem(KEY) === '1' && inSeason()) root.classList.add('christmas'); } catch (e) {}
+        try { if (localStorage.getItem(STILL_KEY) === '1') root.classList.add('xmas-still'); } catch (e) {}
 
         // ---------- Layers ----------
         let sky, snowBack, snowFront, garland, drift;
@@ -4481,6 +4518,7 @@
                 back = makeSnow(snowBack, { minR: 0.7, maxR: 3.4, speed: 34, density: 7500, max: 240, alpha: [0.55, 0.95], crystals: true });
                 front = makeSnow(snowFront, { minR: 5, maxR: 9, speed: 46, density: 70000, max: 22, alpha: [0.25, 0.5], soft: true });
             }
+            if (isStill()) { stopSnow(); return; }
             back.size(); front.size();
             if (reduceMotion) { back.draw(); return; }
             if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
@@ -4554,7 +4592,7 @@
         };
         // Santa + reindeer walk left to right along the snow drift, behind all the buttons and cards
         const fly = () => {
-            if (!isOn() || reduceMotion || flying || document.hidden || !garland) return scheduleFlight();
+            if (!isOn() || noMotion() || flying || document.hidden || !garland) return scheduleFlight();
             flying = true;
             const w = innerWidth;
             const scale = w < 640 ? 0.42 + Math.random() * 0.08 : 0.55 + Math.random() * 0.12;
@@ -4582,7 +4620,7 @@
         };
         const scheduleFlight = (soon) => {
             clearTimeout(flightTimer);
-            if (!isOn() || reduceMotion) return;
+            if (!isOn() || noMotion()) return;
             const wait = soon ? 3500 : (60 + Math.random() * 120) * 1000;   // every 1-3 minutes
             flightTimer = setTimeout(fly, wait);
         };
@@ -4633,6 +4671,25 @@
             b.classList.toggle('xmas-new', !locked && !alertDismissed());
             const label = document.getElementById('menu-toggle-christmas-label');
             if (label) label.textContent = locked ? '🔒 Unlocks 1 December' : (isOn() ? 'Turn off Christmas' : 'Christmas');
+            updateStillButton();
+        };
+
+        // ---------- "Stop animations" (snow, Santa, twinkling/swinging bits) ----------
+        const stillBtn = () => document.getElementById('menu-toggle-xmas-still');
+        const updateStillButton = () => {
+            const b = stillBtn(); if (!b) return;
+            b.setAttribute('aria-pressed', isStill() ? 'true' : 'false');
+            const label = document.getElementById('menu-toggle-xmas-still-label');
+            if (label) label.textContent = isStill() ? 'Turn animations on' : 'Stop animations';
+        };
+        const setStill = (on) => {
+            root.classList.toggle('xmas-still', on);
+            try { localStorage.setItem(STILL_KEY, on ? '1' : '0'); } catch (e) {}
+            if (isOn()) {
+                if (on) { stopSnow(); stopFlights(); }
+                else { startSnow(); scheduleFlight(true); }
+            }
+            updateStillButton();
         };
 
         let alertEl = null;
@@ -4723,6 +4780,13 @@
                 window.toggleChristmas();
             });
 
+            const sb = stillBtn();
+            if (sb) sb.addEventListener('click', (e) => {
+                e.stopPropagation();
+                wrap?.classList.remove('active');
+                setStill(!isStill());
+            });
+
             // If Halloween gets switched on, Christmas steps aside
             let hadHalloween = root.classList.contains('halloween');
             new MutationObserver(() => {
@@ -4737,7 +4801,7 @@
             let resizeT = null;
             window.addEventListener('resize', () => {
                 clearTimeout(resizeT);
-                resizeT = setTimeout(() => { if (isOn()) { buildGarland(); back && back.size(); front && front.size(); if (reduceMotion) back.draw(); } }, 150);
+                resizeT = setTimeout(() => { if (isOn()) { buildGarland(); if (!isStill()) { back && back.size(); front && front.size(); if (reduceMotion && back) back.draw(); } } }, 150);
             });
 
             // Unlocks by itself at midnight on 1 December (Malta), no reload needed
