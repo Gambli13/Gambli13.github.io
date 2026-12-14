@@ -7,6 +7,13 @@
     <meta name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/x-icon" href="images/redchrome.ico">
     <title>Shared note</title>
+    <script>
+        // Christmas theme: apply before the first paint (same key index.html uses), and follow other tabs
+        try { if (localStorage.getItem('christmasTheme') === '1') document.documentElement.classList.add('christmas'); } catch (e) {}
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'christmasTheme') document.documentElement.classList.toggle('christmas', e.newValue === '1');
+        });
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@0.577.0/dist/umd/lucide.min.js"></script>
     <script>
@@ -77,6 +84,48 @@
         @media (hover: none), (pointer: coarse) {
             input, textarea { font-size: 16px !important; }
         }
+                /* ====== CHRISTMAS THEME (same look as the notes pop-up on index.html) ====== */
+        /* Warm red / green glow over the page background */
+        html.christmas #bg::after {
+            content: ''; position: absolute; inset: 0; pointer-events: none;
+            background:
+                radial-gradient(900px 600px at 0% 100%, rgba(220, 38, 38, 0.22), transparent 65%),
+                radial-gradient(900px 600px at 100% 100%, rgba(22, 163, 74, 0.20), transparent 65%),
+                radial-gradient(700px 360px at 50% 0%, rgba(253, 224, 71, 0.10), transparent 70%);
+        }
+        /* Panel: cranberry -> pine gradient, gold edge, snow along the top */
+        html.christmas #app > div,
+        html.christmas #gate > .bg-gray-800 {
+            background-color: #2a0a10 !important;
+            background-image:
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V9C388 12 380 8 368 11S346 17 332 12 310 6 296 10 272 18 256 13 236 7 220 11 196 19 180 14 160 8 146 12 122 17 108 12 90 7 74 11 52 18 38 13 18 8 0 12Z' fill='%23dbe7f5' fill-opacity='.22'/%3E%3Cpath d='M0 0H400V6C390 8 378 5 366 8S344 13 330 9 308 4 294 7 270 14 254 10 234 4 218 8 194 15 178 11 158 5 144 9 120 13 106 9 88 4 72 8 50 14 36 10 16 5 0 9Z' fill='%23ffffff' fill-opacity='.9'/%3E%3C/svg%3E"),
+                radial-gradient(120% 70% at 100% 0%, rgba(253, 224, 71, .10), transparent 60%),
+                linear-gradient(160deg, #5a1019 0%, #3a0b12 45%, #16271c 100%) !important;
+            background-repeat: no-repeat !important;
+            background-size: 100% 16px, 100% 100%, 100% 100% !important;
+            background-position: top center !important;
+            border-color: rgba(253, 224, 71, .45) !important;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 0 1px rgba(253, 224, 71, .12), 0 0 40px rgba(220, 38, 38, .25) !important;
+            color-scheme: dark;
+        }
+        /* Inner surfaces become dark glass so the red shows through */
+        html.christmas :is(#app, #gate .gate-card) .bg-gray-700 { background-color: rgba(0, 0, 0, .28) !important; }
+        html.christmas :is(#app, #gate .gate-card) .bg-gray-800,
+        html.christmas :is(#app, #gate .gate-card) .bg-gray-900,
+        html.christmas :is(#app, #gate .gate-card) .bg-gray-800\/60 { background-color: rgba(0, 0, 0, .22) !important; }
+        html.christmas :is(#app, #gate .gate-card) .border-gray-600,
+        html.christmas :is(#app, #gate .gate-card) .border-gray-700,
+        html.christmas :is(#app, #gate .gate-card) .border-gray-700\/70 { border-color: rgba(255, 255, 255, .14) !important; }
+        /* Fields: red glow on focus */
+        html.christmas :is(#app, #gate .gate-card) input:not(.title-input):focus {
+            border-color: #f87171 !important;
+            box-shadow: 0 0 0 3px rgba(248, 113, 113, .25) !important;
+            outline: none;
+        }
+        html.christmas .title-input:not([readonly]):focus { border-bottom-color: #f87171; }
+        html.christmas :is(#app, #gate .gate-card) input::placeholder { color: rgba(255, 228, 230, .45) !important; }
+        /* Gold scrollbar, like the pop-ups */
+        html.christmas #app ::-webkit-scrollbar-thumb { background: rgba(253, 224, 71, .35); }
     </style>
 </head>
 <body>
@@ -1817,6 +1866,16 @@
             const db = getFirestore(app);
             const auth = getAuth(app);
             await signInAnonymously(auth);
+            // Christmas theme: follow the dashboard's toggle live (the same doc index.html writes)
+            try {
+                const xmasDoc = doc(db, 'artifacts', 'default-app-id', 'users', 'zNllEXqmHpaqNZffrgOhyPrSfBB3', 'settings_index', 'christmas');
+                onSnapshot(xmasDoc, (snap) => {
+                    if (!snap.exists()) return;
+                    const on = snap.data().on === true;
+                    document.documentElement.classList.toggle('christmas', on);
+                    try { localStorage.setItem('christmasTheme', on ? '1' : '0'); } catch (e) {}
+                }, () => { /* can't read it: keep the local setting */ });
+            } catch (e) { /* never block the note from opening */ }
             window.NoteShare.init({ db, auth, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, runTransaction, serverTimestamp, writeBatch, query, where, deleteField });
             window.noteApp.start();
         } catch (e) {
