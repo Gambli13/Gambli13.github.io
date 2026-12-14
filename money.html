@@ -497,46 +497,37 @@
     .cal-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
     .cal-title { font: 700 20px 'Space Grotesk', sans-serif; letter-spacing: -.01em; margin-left: 6px; }
     .cal-head .legend { margin-left: auto; }
-    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
-    .cal-dow { font-size: 11px; font-weight: 700; color: var(--text-3); text-align: center; padding: 2px 0; }
-    /* One box per day, filled green (received) and red (spent) in proportion: --in is the green share */
-    .cal-day { min-width: 0; height: 84px; padding: 8px 10px; display: flex; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; background: var(--input); color: var(--text-2); font: inherit; font-size: 13px; font-weight: 700; line-height: 1; cursor: pointer; transition: filter .12s, transform .12s; }
-    .cal-day:hover { filter: brightness(1.15); transform: translateY(-1px); }
-    .cal-day.has { color: #fff; border-color: transparent; background: linear-gradient(90deg, #15803d var(--in), #b91c1c var(--in)) border-box; }
+    :root { --cal-in: #4f8a6b; --cal-out: #a8605f; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .cal-dow { font-size: 11px; font-weight: 600; color: var(--text-3); text-align: left; padding: 2px 10px 4px; }
+    /* One box per day: a soft tint for whichever was more, and a slim bar with the ratio (--in is the green share) */
+    .cal-day { position: relative; overflow: hidden; min-width: 0; height: 92px; padding: 9px 10px 14px; display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; text-align: left; border: 1px solid var(--line); border-radius: 8px; background: var(--input); color: var(--text-2); font: inherit; font-size: 13px; font-weight: 600; line-height: 1; cursor: pointer; transition: border-color .12s; }
+    .cal-day:hover { border-color: var(--text-3); }
+    .cal-day.has { color: var(--text); }
+    .cal-day.more-in { background: rgba(79,138,107,.14); }
+    .cal-day.more-out { background: rgba(168,96,95,.14); }
+    .cal-day.has::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, var(--cal-in) var(--in), var(--cal-out) var(--in)); }
     .cal-day.other { opacity: .35; }
-    .cal-day.today { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .cal-day.today { outline: 1px solid var(--accent); border-color: var(--accent); }
     .cal-day:focus-visible { box-shadow: 0 0 0 3px var(--text); }
-    @media (max-width: 700px) {
-        .cal-grid { gap: 5px; }
-        .cal-day { height: 54px; padding: 6px; border-radius: 9px; font-size: 12px; }
-        .cal-title { font-size: 17px; flex: 1; }
-        .cal-head .legend { width: 100%; margin-left: 0; justify-content: center; }
-    }
-    /* Calendar page: formal version with amounts, a soft tint and a slim ratio bar */
-    .cal-full { --cal-in: #4f8a6b; --cal-out: #a8605f; }
-    .cal-full .cal-grid { gap: 6px; }
-    .cal-full .cal-dow { text-align: left; padding: 2px 10px 4px; font-weight: 600; }
-    .cal-full .cal-day { position: relative; overflow: hidden; height: 92px; padding: 9px 10px 14px; flex-direction: column; align-items: stretch; justify-content: space-between; border-radius: 8px; text-align: left; font-weight: 600; }
-    .cal-full .cal-day:hover { transform: none; filter: none; border-color: var(--text-3); }
-    .cal-full .cal-day.has { color: var(--text); border-color: var(--line); background: var(--input); }
-    .cal-full .cal-day.more-in { background: rgba(79,138,107,.14); }
-    .cal-full .cal-day.more-out { background: rgba(168,96,95,.14); }
-    .cal-full .cal-day.has::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, var(--cal-in) var(--in), var(--cal-out) var(--in)); }
-    .cal-full .cal-day.today { outline-width: 1px; outline-offset: 0; border-color: var(--accent); }
     .cal-amts { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-variant-numeric: tabular-nums; text-align: right; }
     .cal-amts span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
     .cal-amts .in { color: #8fc3a6; } .cal-amts .out { color: #d9a09e; }
     [data-theme="light"] .cal-amts .in { color: #2f6b4b; } [data-theme="light"] .cal-amts .out { color: #8f3f3e; }
     @media (max-width: 700px) {
-        .cal-full .cal-grid { gap: 3px; }
-        .cal-full .cal-dow { text-align: center; padding: 2px 0; }
-        .cal-full .cal-day { height: 64px; padding: 6px 4px 8px; border-radius: 6px; }
+        .cal-grid { gap: 3px; }
+        .cal-dow { text-align: center; padding: 2px 0; }
+        .cal-day { height: 64px; padding: 6px 4px 8px; border-radius: 6px; }
         .cal-amts { font-size: 9.5px; gap: 2px; letter-spacing: -.03em; }
+        .cal-title { font-size: 17px; flex: 1; }
+        .cal-head .legend { width: 100%; margin-left: 0; justify-content: center; }
     }
-    /* ---------- Mini calendar (dashboard card) ---------- */
+    /* Mini calendar (dashboard card): same look, smaller boxes, no amounts */
     .mcal-nav { display: flex; align-items: center; gap: 4px; }
-    .mcal .cal-grid { gap: 6px; }
-    .mcal .cal-day { height: 34px; padding: 0; align-items: center; justify-content: center; border-radius: 9px; font-size: 12px; }
+    .mcal .cal-grid { gap: 5px; }
+    .mcal .cal-dow { text-align: center; padding: 2px 0; }
+    .mcal .cal-day { height: 36px; padding: 0 0 3px; align-items: center; justify-content: center; border-radius: 7px; font-size: 12px; }
+    .mcal .cal-day.has::after { height: 3px; }
 </style>
 </head>
 <body>
@@ -1733,7 +1724,7 @@ function calAmt(cents) {
     return nf().format(v);
 }
 // Every day box for a month (whole weeks, Monday first), plus the totals behind them.
-// `full` adds the amounts (Calendar page); without it the boxes are colour only (dashboard).
+// `full` adds the amounts (Calendar page); without it the boxes only show the tint and ratio (dashboard).
 function calGrid(mk, full = false) {
     const today = todayISO(), first = parseISO(mk + '-01');
     const dim = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
@@ -1772,7 +1763,7 @@ function viewCalendar() {
         <div class="card glass kpi c3"><div class="k-l">${icon('arrow-up-right')}Spending</div><div class="k-v neg">${money(exp)}</div><div class="k-s">${big ? `Top day ${S.hidden ? esc(maskText()) : esc(calAmt(big[1].exp))} · ${esc(fmtDate(big[0]))}` : 'Nothing spent'}</div></div>
         <div class="card glass kpi c3"><div class="k-l">${icon('trending-up')}Profit</div><div class="k-v ${inc - exp >= 0 ? '' : 'neg'}">${money(inc - exp, { sign: true })}</div><div class="k-s">Income minus spending</div></div>
         <div class="card glass kpi c3"><div class="k-l">${icon('sparkles')}No-spend days</div><div class="k-v">${elapsed ? noSpend : '—'}</div><div class="k-s">${elapsed ? `out of ${elapsed} day${elapsed === 1 ? '' : 's'} so far` : 'Month hasn’t started'}</div></div>
-        <div class="card glass c12 cal-full">
+        <div class="card glass c12">
             <div class="cal-head">
                 <button class="btn" data-action="cal-today" ${mk === curMk ? 'disabled' : ''}>Today</button>
                 <button class="btn icon ghost" data-action="cal-shift" data-n="-1" aria-label="Previous month">${icon('chevron-left')}</button>
