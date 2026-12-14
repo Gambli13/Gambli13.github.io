@@ -36,7 +36,7 @@
             maskText: '~~~~',
             startHidden: false,
             blurChartsHidden: false,
-            widgets: { kpis: true, projection: true, profit: true, history: true, categories: true, accounts: true, upcoming: true, recent: true },
+            widgets: { kpis: true, projection: true, profit: true, history: true, calendar: true, categories: true, accounts: true, upcoming: true, recent: true },
             preview: 'projection',       // 'off' | 'projection' | 'profit'
             horizon: 60,
             includeAvgSpend: true,
@@ -216,6 +216,7 @@
     select.input option { background: #111827; color: #f1f5f9; }
     [data-theme="light"] select.input option { background: #fff; color: #0f172a; }
     .row { display: flex; gap: 12px; } .row > * { flex: 1; }
+    .row > .swap-btn { flex: none; align-self: flex-end; height: 42px; }
     .help { font-size: 12px; color: var(--text-3); line-height: 1.45; }
     .err { font-size: 12.5px; color: var(--neg); min-height: 0; }
 
@@ -485,6 +486,8 @@
         .modal { width: 100% !important; border-radius: 24px 24px 0 0; max-height: 92dvh; padding-bottom: env(safe-area-inset-bottom); }
         .row.wrap-sm { flex-direction: column; }
         .row.wrap-sm > * { flex: none !important; }
+        .row > .swap-btn { align-self: center; height: 38px; margin: -2px 0 -14px; }
+        .swap-btn svg { transform: rotate(90deg); }
         .item { grid-template-columns: 40px minmax(0, 1fr) auto; }
         .item .acts { grid-column: 2 / -1; justify-content: flex-end; }
         .toolbar .input { flex: 1; min-width: 0; }
@@ -517,6 +520,19 @@
         .cal-title { font-size: 17px; flex: 1; }
         .cal-head .legend { width: 100%; margin-left: 0; justify-content: center; }
     }
+    /* ---------- Mini calendar (dashboard card) ---------- */
+    .mcal-nav { display: flex; align-items: center; gap: 4px; }
+    .mcal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+    .mcal-dow { font-size: 11px; font-weight: 700; color: var(--text-3); text-align: center; padding: 2px 0 4px; }
+    .mcal-day { min-width: 0; height: 38px; padding: 3px 0 0; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; cursor: pointer; transition: background .12s; }
+    .mcal-day:hover { background: var(--hover); }
+    .mcal-day.other { opacity: .4; }
+    .mcal-n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+    .mcal-day.today .mcal-n { background: var(--accent); color: var(--on-accent); font-weight: 800; }
+    .mcal-dots { display: flex; gap: 3px; height: 6px; }
+    .mcal-dots i { width: 6px; height: 6px; border-radius: 50%; }
+    .mcal-dots .in { background: var(--pos); }
+    .mcal-dots .out { background: var(--neg); }
 </style>
 </head>
 <body>
@@ -653,7 +669,7 @@ const VIEWS = {
 };
 const WIDGET_LABELS = {
     kpis: 'Summary tiles', projection: 'Projection graph', profit: 'Monthly profit graph', history: 'Balance history',
-    categories: 'Spending by category', accounts: 'Accounts overview', upcoming: 'Upcoming bills & pay', recent: 'Recent transactions'
+    categories: 'Spending by category', accounts: 'Accounts overview', calendar: 'Mini calendar', upcoming: 'Upcoming bills & pay', recent: 'Recent transactions'
 };
 
 // =====================================================================
@@ -1592,6 +1608,7 @@ function viewDashboard() {
             mkChart('ch-hist', { type: 'line', data: { labels: hist.labels, datasets: [{ label: 'Total', data: hist.vals, borderColor: c, backgroundColor: gradientFill(c, .28), fill: true, borderWidth: 2.2, tension: .25, pointRadius: 0, pointHoverRadius: 4 }] }, options: baseOpts() });
         });
     }
+    if (W.calendar) out += calendarCard();
     if (W.upcoming) {
         const up = upcoming(30);
         out += `<div class="card glass c6"><div class="card-h"><div class="card-t">${icon('calendar-clock')}Next 30 days</div>
@@ -1758,6 +1775,47 @@ function viewCalendar() {
             <div class="cal-wrap"><div class="cal-grid">${cells}</div></div>
         </div>
     </div>`;
+}
+// Mini calendar for the dashboard: a green dot means income that day, a red dot means spending.
+function calendarCard() {
+    const mk = calMonthKey(), today = todayISO();
+    const first = parseISO(mk + '-01');
+    const dim = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    const lead = (first.getDay() + 6) % 7;            // weeks start on Monday
+    const cellCount = Math.ceil((lead + dim) / 7) * 7;
+    const start = addDays(first, -lead);               // fill the first week with the end of last month
+    const days = rangeTotals(isoOf(start), isoOf(addDays(start, cellCount - 1)));
+    // Month figures only count this month's days
+    const inMonth = Object.entries(days).filter(([d]) => d.slice(0, 7) === mk);
+    const inc = inMonth.reduce((s, [, v]) => s + v.inc, 0), exp = inMonth.reduce((s, [, v]) => s + v.exp, 0);
+
+    let cells = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<div class="mcal-dow">${d}</div>`).join('');
+    for (let i = 0; i < cellCount; i++) {
+        const date = addDays(start, i), iso = isoOf(date), v = days[iso];
+        const cls = `mcal-day${iso.slice(0, 7) !== mk ? ' other' : ''}${iso === today ? ' today' : ''}`;
+        const tip = [fmtDate(iso), v?.inc ? `In ${S.hidden ? maskText() : moneyPlain(v.inc)}` : '', v?.exp ? `Out ${S.hidden ? maskText() : moneyPlain(v.exp)}` : ''].filter(Boolean).join(' · ');
+        cells += `<button type="button" class="${cls}" data-action="cal-day" data-date="${iso}" title="${esc(tip)}" aria-label="${esc(tip)}">
+            <span class="mcal-n">${date.getDate()}</span><span class="mcal-dots">${v?.inc ? '<i class="in"></i>' : ''}${v?.exp ? '<i class="out"></i>' : ''}</span></button>`;
+    }
+    return `<div class="card glass c6" id="cal-card">
+        <div class="card-h"><div><div class="card-t">${icon('calendar-days')}${esc(monthLabel(mk, { month: 'long', year: 'numeric' }))}</div>
+            <div class="card-s">In <span class="pos">${money(inc)}</span> · Out <span class="neg">${money(exp)}</span></div></div>
+            <div class="mcal-nav">
+                ${mk === today.slice(0, 7) ? '' : '<button class="btn sm ghost" data-action="cal-today">Today</button>'}
+                <button class="btn sm icon ghost" data-action="cal-shift" data-n="-1" aria-label="Previous month">${icon('chevron-left')}</button>
+                <button class="btn sm icon ghost" data-action="cal-shift" data-n="1" aria-label="Next month">${icon('chevron-right')}</button>
+                <button class="btn sm ghost" data-action="nav" data-view="calendar">Open ${icon('chevron-right')}</button>
+            </div></div>
+        <div class="mcal-grid">${cells}</div></div>`;
+}
+// On the dashboard, changing month only redraws the mini calendar so the charts don't reload.
+function setCalMonth(key, focusSel) {
+    S.calMonth = key;
+    const card = $('#cal-card');
+    if (!card) return renderView();
+    card.outerHTML = calendarCard();
+    icons();
+    $('#cal-card ' + focusSel)?.focus({ preventScroll: true });
 }
 function openDayModal(iso) {
     const list = sortedTxs().filter(t => t.date === iso);
@@ -2043,6 +2101,7 @@ function openTxModal(existing = null, preset = {}) {
         ${amountField('f-amount', existing ? centsToInput(existing.amount) : (preset.amount ? centsToInput(preset.amount) : ''))}
         <div class="row wrap-sm">
             <div class="field"><span class="lbl" id="f-acc-lbl">From</span><select class="input" id="f-acc">${accOptions(validFrom)}</select></div>
+            <button type="button" class="btn icon swap-btn" id="f-swap" title="Swap accounts" aria-label="Swap From and To accounts">${icon('arrow-left-right')}</button>
             <div class="field" id="f-to-wrap"><span class="lbl">To</span><select class="input" id="f-to">${accOptions(toId)}</select></div>
         </div>
         <div id="f-denoms" class="dn-host hidden"></div>
@@ -2069,6 +2128,7 @@ function openTxModal(existing = null, preset = {}) {
                 $$('.seg.types button', m).forEach(b => b.classList.toggle('on', b.dataset.val === st.type));
                 el('f-acc-lbl').textContent = st.type === 'income' ? 'Into account' : st.type === 'transfer' ? 'From' : 'Paid from';
                 el('f-to-wrap').classList.toggle('hidden', st.type !== 'transfer');
+                el('f-swap').classList.toggle('hidden', st.type !== 'transfer');
                 el('f-cat-wrap').classList.toggle('hidden', st.type === 'transfer');
                 if (el('f-split-wrap')) el('f-split-wrap').classList.toggle('hidden', st.type !== 'expense');
                 const kind = st.type === 'income' ? 'income' : 'expense';
@@ -2136,6 +2196,12 @@ function openTxModal(existing = null, preset = {}) {
             el('f-cats').addEventListener('click', (e) => { const c = e.target.closest('[data-cid]'); if (!c) return; st.cat = c.dataset.cid; $$('[data-cid]', m).forEach(x => x.classList.toggle('on', x === c)); refresh(); });
             ['f-amount', 'f-date', 'f-note'].forEach(id => el(id).addEventListener('input', refresh));
             ['f-acc', 'f-to'].forEach(id => el(id).addEventListener('change', () => { picker.render(); refresh(); }));
+            el('f-swap').addEventListener('click', () => {
+                const from = el('f-acc').value;
+                el('f-acc').value = el('f-to').value;
+                el('f-to').value = from;
+                picker.swap(); refresh();
+            });
             if (el('f-split')) {
                 el('f-split').addEventListener('change', () => { st.doSplit = el('f-split').checked; el('f-split-body').classList.toggle('hidden', !st.doSplit); });
                 el('f-paidby').addEventListener('change', () => { st.paidBy = el('f-paidby').value; });
@@ -2525,7 +2591,9 @@ function createDenomPicker(host, existing, ctx) {
         });
         return out;
     };
-    return { render, validate, payload };
+    // Swapping a transfer's accounts: the picked notes/coins follow their account.
+    const swap = () => { [st.from, st.to] = [st.to, st.from]; render(); };
+    return { render, validate, payload, swap };
 }
 // ---------- Bills & income ----------
 function openPlanModal(kind, existing = null) {
@@ -2805,8 +2873,8 @@ const actions = {
     'open-nav': () => $('#app').classList.add('nav-open'),
     'close-nav': () => $('#app').classList.remove('nav-open'),
     'add-tx': (el) => openTxModal(null, { type: el.dataset.type, accountId: el.dataset.account, date: el.dataset.date }),
-    'cal-shift': (el) => { S.calMonth = shiftMonth(calMonthKey(), Number(el.dataset.n)); renderView(); },
-    'cal-today': () => { S.calMonth = null; renderView(); },
+    'cal-shift': (el) => setCalMonth(shiftMonth(calMonthKey(), Number(el.dataset.n)), `[data-n="${el.dataset.n}"]`),
+    'cal-today': () => setCalMonth(null, '.mcal-day.today'),
     'cal-day': (el) => openDayModal(el.dataset.date),
     'edit-tx': (el) => { const t = S.txs.find(x => x.id === el.dataset.id); if (t) openTxModal(t); },
     'add-account': () => openAccountModal(),
