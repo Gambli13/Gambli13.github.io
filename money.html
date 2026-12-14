@@ -490,6 +490,33 @@
         .toolbar .input { flex: 1; min-width: 0; }
     }
     @media (hover: none) { input, select, textarea { font-size: 16px !important; } }
+    /* ---------- Calendar ---------- */
+    .cal-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .cal-title { font: 700 20px 'Space Grotesk', sans-serif; letter-spacing: -.01em; min-width: 168px; text-align: center; }
+    .cal-head .legend { margin-left: auto; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .cal-dow { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); text-align: center; padding: 2px 0 4px; }
+    .cal-day { position: relative; min-height: 88px; min-width: 0; border-radius: 14px; padding: 7px 8px; display: flex; flex-direction: column; gap: 2px; border: 1px solid transparent; background: transparent; color: var(--text); font: inherit; text-align: left; }
+    .cal-day.has { cursor: pointer; transition: transform .12s, filter .15s; }
+    .cal-day.has:hover { transform: translateY(-2px); filter: brightness(1.1); }
+    .cal-day.pos { background: rgba(74,222,128,var(--a)); border-color: rgba(74,222,128,.35); }
+    .cal-day.neg { background: rgba(248,113,113,var(--a)); border-color: rgba(248,113,113,.35); }
+    .cal-n { font-size: 12px; font-weight: 700; color: var(--text-3); width: 24px; height: 24px; margin: -2px 0 2px -3px; border-radius: 8px; display: grid; place-items: center; flex-shrink: 0; }
+    .cal-day.has .cal-n { color: var(--text); }
+    .cal-day.today .cal-n { background: var(--accent); color: var(--on-accent); }
+    .cal-v { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cal-v.in { color: var(--pos); } .cal-v.out { color: var(--neg); }
+    .cal-dots { display: flex; gap: 4px; margin-top: 2px; }
+    .cal-dots i { width: 8px; height: 8px; border-radius: 50%; }
+    @media (max-width: 700px) {
+        .cal-grid { gap: 4px; }
+        .cal-day { min-height: 60px; padding: 4px 3px; border-radius: 10px; }
+        .cal-n { font-size: 11px; width: 20px; height: 20px; margin: 0 0 1px; border-radius: 6px; }
+        .cal-v { font-size: 9.5px; letter-spacing: -.02em; }
+        .cal-dow { font-size: 10px; letter-spacing: 0; }
+        .cal-title { font-size: 17px; min-width: 0; flex: 1; }
+        .cal-head .legend { width: 100%; justify-content: center; margin-left: 0; }
+    }
 </style>
 </head>
 <body>
@@ -609,6 +636,7 @@ const DEFAULT_CATEGORIES = [
     { name: 'Other', emoji: '📦', color: '#94a3b8', kind: 'expense' },
     { name: 'Salary', emoji: '💼', color: '#34d399', kind: 'income' },
     { name: 'Stipend', emoji: '🎓', color: '#60a5fa', kind: 'income' },
+    { name: 'Savings', emoji: '🏦', color: '#22d3ee', kind: 'income' },
     { name: 'Gift', emoji: '🎁', color: '#f472b6', kind: 'income' },
     { name: 'Refund', emoji: '↩️', color: '#fbbf24', kind: 'income' },
     { name: 'Other income', emoji: '💰', color: '#a3e635', kind: 'income' }
@@ -639,7 +667,9 @@ const S = {
     view: localStorage.getItem('money_view') || 'dashboard',
     hidden: localStorage.getItem('money_hidden') === '1' || THEME.cached.startHidden,
     txFilter: { q: '', account: '', category: '', type: '', month: '' },
-    showPaidBills: false
+    showPaidBills: false,
+        showPaidBills: false,
+    calMonth: null
 };
 const unsubs = { user: [], ledgers: null, data: [] };
 let charts = [];
@@ -648,6 +678,7 @@ let creatingPersonal = false;
 let firstUserSnap = true;
 let settingsDirty = false, saveTimer = null;
 const ensuredPerson = new Set();
+const ensuredSavings = new Set();
 
 // =====================================================================
 // Helpers
@@ -991,7 +1022,7 @@ function teardown() {
     if (unsubs.ledgers) { unsubs.ledgers(); unsubs.ledgers = null; }
     unsubs.data.forEach(u => u()); unsubs.data = [];
     Object.assign(S, { ledgers: [], ledgerId: null, accounts: [], txs: [], cats: [], bills: [], incomes: [], loaded: {} });
-    firstUserSnap = true; ensuredPerson.clear();
+    firstUserSnap = true; ensuredPerson.clear(); ensuredSavings.clear();
     closeModal();
 }
 
@@ -1068,6 +1099,7 @@ function switchLedger(id, { silent = false } = {}) {
         if (S.ledgerId !== id) return;
         S[key] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         S.loaded[name] = true;
+        if (name === 'categories' && !snap.metadata.fromCache) ensureSavingsCat(id);
         scheduleRender();
     }, (err) => {
         if (S.ledgerId !== id) return;
@@ -1095,6 +1127,7 @@ async function createLedger({ id = null, name, emoji, type, emails = [], extraPe
         ownerUid: S.user.uid, ownerEmail: S.email, ownerName: S.user.displayName || S.email,
         memberEmails: [S.email, ...cleanEmails],
         people: ppl,
+        savingsCatAdded: true,
         createdAt: nowISO()
     });
     const batch = writeBatch(db);
@@ -1116,6 +1149,26 @@ function ensureMyPerson() {
         list[idx] = { ...list[idx], uid: S.user.uid, name: S.user.displayName || list[idx].name, photo: S.user.photoURL || '' };
     } else return;
     fire(updateDoc(ledgerRef(L.id), { people: list }));
+}
+function ensureSavingsCat(id) {
+    // Older books were made before "Savings" existed — add it once per book (not again if you delete it).
+    if (ensuredSavings.has(id) || S.ledgerId !== id) return;
+    const L = S.ledgers.find(l => l.id === id);
+    if (!L) return;
+    ensuredSavings.add(id);
+    const flagKey = 'money_savingscat_' + id;
+    let flagged = false;
+    try { flagged = localStorage.getItem(flagKey) === '1'; } catch (e) {}
+    if (L.savingsCatAdded || flagged) return;
+    const mark = () => {
+        try { localStorage.setItem(flagKey, '1'); } catch (e) {}
+        updateDoc(ledgerRef(id), { savingsCatAdded: true }).catch(() => {});
+    };
+    const income = S.cats.filter(c => (c.kind || 'expense') === 'income');
+    if (income.some(c => /saving/i.test(c.name || ''))) return mark();
+    const order = Math.max(0, ...income.map(c => Number(c.order) || 0)) + 1;
+    fire(addDoc(col('categories', id), { name: 'Savings', emoji: '🏦', color: '#22d3ee', kind: 'income', order, createdAt: nowISO() }));
+    mark();
 }
 
 // =====================================================================
@@ -1311,7 +1364,7 @@ function renderView() {
     pendingCharts = [];
     let html;
     if (!S.ledgerId || !allLoaded()) html = `<div class="empty" style="padding-top:80px"><div class="spinner"></div>Loading your book…</div>`;
-    else html = ({ dashboard: viewDashboard, transactions: viewTransactions, accounts: viewAccounts, planner: viewPlanner, categories: viewCategories, split: viewSplit, settings: viewSettings })[S.view]();
+    else html = ({ dashboard: viewDashboard, transactions: viewTransactions, calendar: viewCalendar, accounts: viewAccounts, planner: viewPlanner, categories: viewCategories, split: viewSplit, settings: viewSettings })[S.view]();
     v.innerHTML = html;
     v.classList.toggle('charts-blurred', S.hidden && S.settings.blurChartsHidden);
     icons();
@@ -1626,6 +1679,93 @@ function viewTransactions() {
     });
     html += '</div></div>';
     return html;
+}
+
+// ---------- Calendar ----------
+const calMonthKey = () => S.calMonth || todayISO().slice(0, 7);
+function shiftMonth(key, n) { const d = parseISO(key + '-01'); return isoOf(new Date(d.getFullYear(), d.getMonth() + n, 1)).slice(0, 7); }
+// Income and spending per day for one month (transfers, corrections and settlements don't count).
+function dayTotals(monthKey) {
+    const out = {};
+    S.txs.forEach(t => {
+        if (t.type !== 'income' && t.type !== 'expense') return;
+        const d = String(t.date || '');
+        if (d.slice(0, 7) !== monthKey) return;
+        const o = out[d] || (out[d] = { inc: 0, exp: 0 });
+        if (t.type === 'income') o.inc += t.amount; else o.exp += t.amount;
+    });
+    return out;
+}
+let wholeFmt = { cur: null, f: null };
+// Short amount for a calendar cell: €8.50, €120, €1.2K (whole euros from €10 up on phones)
+function calAmt(cents) {
+    const v = Math.abs(cents) / 100;
+    if (v >= 1000) return nf(true).format(v);
+    if (v >= 100 || (v >= 10 && matchMedia('(max-width: 700px)').matches)) {
+        const cur = S.settings.currency || 'EUR';
+        if (wholeFmt.cur !== cur) {
+            try { wholeFmt = { cur, f: new Intl.NumberFormat('en-GB', { style: 'currency', currency: cur, minimumFractionDigits: 0, maximumFractionDigits: 0 }) }; }
+            catch (e) { wholeFmt = { cur, f: null }; }
+        }
+        if (wholeFmt.f) return wholeFmt.f.format(v);
+    }
+    return nf().format(v);
+}
+function viewCalendar() {
+    const mk = calMonthKey(), today = todayISO(), curMk = today.slice(0, 7);
+    const days = dayTotals(mk);
+    const first = parseISO(mk + '-01');
+    const dim = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    const lead = (first.getDay() + 6) % 7; // weeks start on Monday
+    const vals = Object.values(days);
+    const inc = vals.reduce((s, v) => s + v.inc, 0), exp = vals.reduce((s, v) => s + v.exp, 0);
+    const maxNet = Math.max(1, ...vals.map(v => Math.abs(v.inc - v.exp)));
+    const elapsed = mk < curMk ? dim : mk === curMk ? Number(today.slice(8, 10)) : 0;
+    let noSpend = 0;
+    for (let d = 1; d <= elapsed; d++) if (!days[`${mk}-${pad(d)}`]?.exp) noSpend++;
+    const big = Object.entries(days).filter(([, v]) => v.exp > 0).sort((a, b) => b[1].exp - a[1].exp)[0];
+
+    let cells = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<div class="cal-dow">${d}</div>`).join('');
+    for (let i = 0; i < lead; i++) cells += '<div></div>';
+    for (let d = 1; d <= dim; d++) {
+        const iso = `${mk}-${pad(d)}`, v = days[iso];
+        const isToday = iso === today ? ' today' : '';
+        if (!v) { cells += `<div class="cal-day${isToday}"><span class="cal-n">${d}</span></div>`; continue; }
+        const net = v.inc - v.exp;
+        const a = S.hidden ? .16 : .08 + .26 * Math.min(1, Math.abs(net) / maxNet);
+        const title = S.hidden ? '' : [v.inc ? `In ${moneyPlain(v.inc)}` : '', v.exp ? `Out ${moneyPlain(v.exp)}` : ''].filter(Boolean).join(' · ');
+        const body = S.hidden
+            ? `<div class="cal-dots">${v.inc ? '<i style="background:var(--pos)"></i>' : ''}${v.exp ? '<i style="background:var(--neg)"></i>' : ''}</div>`
+            : `${v.inc ? `<div class="cal-v in">+${esc(calAmt(v.inc))}</div>` : ''}${v.exp ? `<div class="cal-v out">−${esc(calAmt(v.exp))}</div>` : ''}`;
+        cells += `<button type="button" class="cal-day has ${net >= 0 ? 'pos' : 'neg'}${isToday}" style="--a:${a.toFixed(3)}" data-action="cal-day" data-date="${iso}" title="${esc(title)}">
+            <span class="cal-n">${d}</span>${body}</button>`;
+    }
+    return `<div class="grid">
+        <div class="card glass kpi c3"><div class="k-l">${icon('arrow-down-left')}Income</div><div class="k-v pos">${money(inc)}</div><div class="k-s">${esc(monthLabel(mk, { month: 'long', year: 'numeric' }))}</div></div>
+        <div class="card glass kpi c3"><div class="k-l">${icon('arrow-up-right')}Spending</div><div class="k-v neg">${money(exp)}</div><div class="k-s">${big ? `Top day ${S.hidden ? esc(maskText()) : esc(calAmt(big[1].exp))} · ${esc(fmtDate(big[0]))}` : 'Nothing spent'}</div></div>
+        <div class="card glass kpi c3"><div class="k-l">${icon('trending-up')}Profit</div><div class="k-v ${inc - exp >= 0 ? '' : 'neg'}">${money(inc - exp, { sign: true })}</div><div class="k-s">Income minus spending</div></div>
+        <div class="card glass kpi c3"><div class="k-l">${icon('sparkles')}No-spend days</div><div class="k-v">${elapsed ? noSpend : '—'}</div><div class="k-s">${elapsed ? `out of ${elapsed} day${elapsed === 1 ? '' : 's'} so far` : 'Month hasn’t started'}</div></div>
+        <div class="card glass c12">
+            <div class="cal-head">
+                <button class="btn icon" data-action="cal-shift" data-n="-1" aria-label="Previous month">${icon('chevron-left')}</button>
+                <div class="cal-title">${esc(monthLabel(mk, { month: 'long', year: 'numeric' }))}</div>
+                <button class="btn icon" data-action="cal-shift" data-n="1" aria-label="Next month">${icon('chevron-right')}</button>
+                ${mk !== curMk ? `<button class="btn sm" data-action="cal-today">Today</button>` : ''}
+                <div class="legend"><span><i style="background:var(--pos)"></i>Income</span><span><i style="background:var(--neg)"></i>Spending</span></div>
+            </div>
+            <div class="cal-grid">${cells}</div>
+        </div>
+    </div>`;
+}
+function openDayModal(iso) {
+    const list = sortedTxs().filter(t => t.date === iso);
+    const v = dayTotals(iso.slice(0, 7))[iso] || { inc: 0, exp: 0 };
+    openModal({
+        title: new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(parseISO(iso)),
+        body: `<div class="sumline"><span>In <b class="pos">${money(v.inc)}</b></span><span>Out <b class="neg">${money(v.exp)}</b></span><span>Net <b>${money(v.inc - v.exp, { sign: true })}</b></span></div>
+            ${list.length ? `<div class="list">${list.map(t => txRow(t)).join('')}</div>` : emptyState('calendar', 'Nothing logged', 'No transactions on this day.')}`,
+        footer: `<div class="spacer"></div><button class="btn" data-close>Close</button><button class="btn primary" data-action="add-tx" data-date="${iso}">${icon('plus')}Add on this day</button>`
+    });
 }
 
 function viewAccounts() {
@@ -2662,7 +2802,10 @@ const actions = {
     'collapse': () => { const on = localStorage.getItem('money_sidebar_collapsed') !== '1'; localStorage.setItem('money_sidebar_collapsed', on ? '1' : '0'); applySidebarCollapse(); renderSidebar(); setTimeout(() => charts.forEach(c => c.resize()), 280); },
     'open-nav': () => $('#app').classList.add('nav-open'),
     'close-nav': () => $('#app').classList.remove('nav-open'),
-    'add-tx': (el) => openTxModal(null, { type: el.dataset.type, accountId: el.dataset.account }),
+    'add-tx': (el) => openTxModal(null, { type: el.dataset.type, accountId: el.dataset.account, date: el.dataset.date }),
+    'cal-shift': (el) => { S.calMonth = shiftMonth(calMonthKey(), Number(el.dataset.n)); renderView(); },
+    'cal-today': () => { S.calMonth = null; renderView(); },
+    'cal-day': (el) => openDayModal(el.dataset.date),
     'edit-tx': (el) => { const t = S.txs.find(x => x.id === el.dataset.id); if (t) openTxModal(t); },
     'add-account': () => openAccountModal(),
     'edit-account': (el) => { const a = accById(el.dataset.id); if (a) openAccountModal(a); },
