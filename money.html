@@ -490,32 +490,32 @@
         .toolbar .input { flex: 1; min-width: 0; }
     }
     @media (hover: none) { input, select, textarea { font-size: 16px !important; } }
-    /* ---------- Calendar ---------- */
+    /* ---------- Calendar (Google Calendar-style month grid) ---------- */
     .cal-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-    .cal-title { font: 700 20px 'Space Grotesk', sans-serif; letter-spacing: -.01em; min-width: 168px; text-align: center; }
+    .cal-title { font: 700 20px 'Space Grotesk', sans-serif; letter-spacing: -.01em; margin-left: 6px; }
     .cal-head .legend { margin-left: auto; }
-    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-    .cal-dow { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); text-align: center; padding: 2px 0 4px; }
-    .cal-day { position: relative; min-height: 88px; min-width: 0; border-radius: 14px; padding: 7px 8px; display: flex; flex-direction: column; gap: 2px; border: 1px solid transparent; background: transparent; color: var(--text); font: inherit; text-align: left; }
-    .cal-day.has { cursor: pointer; transition: transform .12s, filter .15s; }
-    .cal-day.has:hover { transform: translateY(-2px); filter: brightness(1.1); }
-    .cal-day.pos { background: rgba(74,222,128,var(--a)); border-color: rgba(74,222,128,.35); }
-    .cal-day.neg { background: rgba(248,113,113,var(--a)); border-color: rgba(248,113,113,.35); }
-    .cal-n { font-size: 12px; font-weight: 700; color: var(--text-3); width: 24px; height: 24px; margin: -2px 0 2px -3px; border-radius: 8px; display: grid; place-items: center; flex-shrink: 0; }
-    .cal-day.has .cal-n { color: var(--text); }
-    .cal-day.today .cal-n { background: var(--accent); color: var(--on-accent); }
-    .cal-v { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .cal-v.in { color: var(--pos); } .cal-v.out { color: var(--neg); }
-    .cal-dots { display: flex; gap: 4px; margin-top: 2px; }
-    .cal-dots i { width: 8px; height: 8px; border-radius: 50%; }
+    .cal-wrap { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .cal-dow { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); text-align: center; padding: 9px 0; background: var(--input); border-bottom: 1px solid var(--line); }
+    .cal-day { min-height: 112px; min-width: 0; padding: 6px 6px 8px; display: flex; flex-direction: column; align-items: stretch; gap: 3px; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background .12s; }
+    .cal-day:nth-child(7n) { border-right: 0; }
+    .cal-day.last-row { border-bottom: 0; }
+    .cal-day:hover { background: var(--hover); }
+    .cal-n { align-self: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--text-2); white-space: nowrap; margin-bottom: 2px; }
+    .cal-day.today .cal-n { background: var(--accent); color: var(--on-accent); font-weight: 800; }
+    .cal-day.other .cal-n { color: var(--text-3); }
+    .cal-day.other .cal-pill { opacity: .5; }
+    .cal-pill { display: block; padding: 3px 7px; border-radius: 6px; font-size: 11.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+    .cal-pill.in { background: #1f9d55; }
+    .cal-pill.out { background: #dc4c45; }
     @media (max-width: 700px) {
-        .cal-grid { gap: 4px; }
-        .cal-day { min-height: 60px; padding: 4px 3px; border-radius: 10px; }
-        .cal-n { font-size: 11px; width: 20px; height: 20px; margin: 0 0 1px; border-radius: 6px; }
-        .cal-v { font-size: 9.5px; letter-spacing: -.02em; }
-        .cal-dow { font-size: 10px; letter-spacing: 0; }
-        .cal-title { font-size: 17px; min-width: 0; flex: 1; }
-        .cal-head .legend { width: 100%; justify-content: center; margin-left: 0; }
+        .cal-wrap { border-radius: 12px; }
+        .cal-dow { font-size: 10px; letter-spacing: 0; padding: 7px 0; }
+        .cal-day { min-height: 76px; padding: 4px 2px 5px; gap: 2px; }
+        .cal-n { font-size: 11px; min-width: 22px; height: 22px; padding: 0 4px; }
+        .cal-pill { font-size: 9.5px; padding: 2px 2px; border-radius: 4px; text-align: center; letter-spacing: -.02em; }
+        .cal-title { font-size: 17px; flex: 1; }
+        .cal-head .legend { width: 100%; margin-left: 0; justify-content: center; }
     }
 </style>
 </head>
@@ -644,6 +644,7 @@ const DEFAULT_CATEGORIES = [
 const VIEWS = {
     dashboard: { label: 'Dashboard', icon: 'layout-dashboard' },
     transactions: { label: 'Transactions', icon: 'arrow-left-right' },
+    calendar: { label: 'Calendar', icon: 'calendar-days' },
     accounts: { label: 'Accounts', icon: 'wallet' },
     planner: { label: 'Bills & income', icon: 'calendar-clock' },
     categories: { label: 'Categories', icon: 'tags' },
@@ -668,7 +669,6 @@ const S = {
     hidden: localStorage.getItem('money_hidden') === '1' || THEME.cached.startHidden,
     txFilter: { q: '', account: '', category: '', type: '', month: '' },
     showPaidBills: false,
-        showPaidBills: false,
     calMonth: null
 };
 const unsubs = { user: [], ledgers: null, data: [] };
@@ -1684,20 +1684,20 @@ function viewTransactions() {
 // ---------- Calendar ----------
 const calMonthKey = () => S.calMonth || todayISO().slice(0, 7);
 function shiftMonth(key, n) { const d = parseISO(key + '-01'); return isoOf(new Date(d.getFullYear(), d.getMonth() + n, 1)).slice(0, 7); }
-// Income and spending per day for one month (transfers, corrections and settlements don't count).
-function dayTotals(monthKey) {
+// Income and spending per day between two dates (transfers, corrections and settlements don't count).
+function rangeTotals(fromISO, toISO) {
     const out = {};
     S.txs.forEach(t => {
         if (t.type !== 'income' && t.type !== 'expense') return;
         const d = String(t.date || '');
-        if (d.slice(0, 7) !== monthKey) return;
+        if (d < fromISO || d > toISO) return;
         const o = out[d] || (out[d] = { inc: 0, exp: 0 });
         if (t.type === 'income') o.inc += t.amount; else o.exp += t.amount;
     });
     return out;
 }
 let wholeFmt = { cur: null, f: null };
-// Short amount for a calendar cell: €8.50, €120, €1.2K (whole euros from €10 up on phones)
+// Short amount for a calendar chip: €8.50, €120, €1.2K (whole euros from €10 up on phones)
 function calAmt(cents) {
     const v = Math.abs(cents) / 100;
     if (v >= 1000) return nf(true).format(v);
@@ -1713,32 +1713,34 @@ function calAmt(cents) {
 }
 function viewCalendar() {
     const mk = calMonthKey(), today = todayISO(), curMk = today.slice(0, 7);
-    const days = dayTotals(mk);
     const first = parseISO(mk + '-01');
     const dim = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-    const lead = (first.getDay() + 6) % 7; // weeks start on Monday
-    const vals = Object.values(days);
-    const inc = vals.reduce((s, v) => s + v.inc, 0), exp = vals.reduce((s, v) => s + v.exp, 0);
-    const maxNet = Math.max(1, ...vals.map(v => Math.abs(v.inc - v.exp)));
+    const lead = (first.getDay() + 6) % 7;            // weeks start on Monday
+    const weeks = Math.ceil((lead + dim) / 7);
+    const start = addDays(first, -lead);               // fill the first week with the end of last month
+    const days = rangeTotals(isoOf(start), isoOf(addDays(start, weeks * 7 - 1)));
+
+    // Month figures only count this month's days
+    const inMonth = Object.entries(days).filter(([d]) => d.slice(0, 7) === mk);
+    const inc = inMonth.reduce((s, [, v]) => s + v.inc, 0), exp = inMonth.reduce((s, [, v]) => s + v.exp, 0);
     const elapsed = mk < curMk ? dim : mk === curMk ? Number(today.slice(8, 10)) : 0;
     let noSpend = 0;
     for (let d = 1; d <= elapsed; d++) if (!days[`${mk}-${pad(d)}`]?.exp) noSpend++;
-    const big = Object.entries(days).filter(([, v]) => v.exp > 0).sort((a, b) => b[1].exp - a[1].exp)[0];
+    const big = inMonth.filter(([, v]) => v.exp > 0).sort((a, b) => b[1].exp - a[1].exp)[0];
 
+    const pill = (kind, cents) => `<span class="cal-pill ${kind}">${S.hidden ? esc(maskText()) : (kind === 'in' ? '+' : '−') + esc(calAmt(cents))}</span>`;
     let cells = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<div class="cal-dow">${d}</div>`).join('');
-    for (let i = 0; i < lead; i++) cells += '<div></div>';
-    for (let d = 1; d <= dim; d++) {
-        const iso = `${mk}-${pad(d)}`, v = days[iso];
-        const isToday = iso === today ? ' today' : '';
-        if (!v) { cells += `<div class="cal-day${isToday}"><span class="cal-n">${d}</span></div>`; continue; }
-        const net = v.inc - v.exp;
-        const a = S.hidden ? .16 : .08 + .26 * Math.min(1, Math.abs(net) / maxNet);
-        const title = S.hidden ? '' : [v.inc ? `In ${moneyPlain(v.inc)}` : '', v.exp ? `Out ${moneyPlain(v.exp)}` : ''].filter(Boolean).join(' · ');
-        const body = S.hidden
-            ? `<div class="cal-dots">${v.inc ? '<i style="background:var(--pos)"></i>' : ''}${v.exp ? '<i style="background:var(--neg)"></i>' : ''}</div>`
-            : `${v.inc ? `<div class="cal-v in">+${esc(calAmt(v.inc))}</div>` : ''}${v.exp ? `<div class="cal-v out">−${esc(calAmt(v.exp))}</div>` : ''}`;
-        cells += `<button type="button" class="cal-day has ${net >= 0 ? 'pos' : 'neg'}${isToday}" style="--a:${a.toFixed(3)}" data-action="cal-day" data-date="${iso}" title="${esc(title)}">
-            <span class="cal-n">${d}</span>${body}</button>`;
+    for (let i = 0; i < weeks * 7; i++) {
+        const date = addDays(start, i), iso = isoOf(date), v = days[iso];
+        const cls = ['cal-day'];
+        if (iso.slice(0, 7) !== mk) cls.push('other');
+        if (iso === today) cls.push('today');
+        if (i >= (weeks - 1) * 7) cls.push('last-row');
+        const n = date.getDate();
+        const label = n === 1 ? `${n} ${new Intl.DateTimeFormat('en-GB', { month: 'short' }).format(date)}` : n;
+        const title = v && !S.hidden ? [v.inc ? `In ${moneyPlain(v.inc)}` : '', v.exp ? `Out ${moneyPlain(v.exp)}` : ''].filter(Boolean).join(' · ') : '';
+        cells += `<button type="button" class="${cls.join(' ')}" data-action="cal-day" data-date="${iso}" title="${esc(title)}">
+            <span class="cal-n">${label}</span>${v ? (v.inc ? pill('in', v.inc) : '') + (v.exp ? pill('out', v.exp) : '') : ''}</button>`;
     }
     return `<div class="grid">
         <div class="card glass kpi c3"><div class="k-l">${icon('arrow-down-left')}Income</div><div class="k-v pos">${money(inc)}</div><div class="k-s">${esc(monthLabel(mk, { month: 'long', year: 'numeric' }))}</div></div>
@@ -1747,19 +1749,19 @@ function viewCalendar() {
         <div class="card glass kpi c3"><div class="k-l">${icon('sparkles')}No-spend days</div><div class="k-v">${elapsed ? noSpend : '—'}</div><div class="k-s">${elapsed ? `out of ${elapsed} day${elapsed === 1 ? '' : 's'} so far` : 'Month hasn’t started'}</div></div>
         <div class="card glass c12">
             <div class="cal-head">
-                <button class="btn icon" data-action="cal-shift" data-n="-1" aria-label="Previous month">${icon('chevron-left')}</button>
+                <button class="btn" data-action="cal-today" ${mk === curMk ? 'disabled' : ''}>Today</button>
+                <button class="btn icon ghost" data-action="cal-shift" data-n="-1" aria-label="Previous month">${icon('chevron-left')}</button>
+                <button class="btn icon ghost" data-action="cal-shift" data-n="1" aria-label="Next month">${icon('chevron-right')}</button>
                 <div class="cal-title">${esc(monthLabel(mk, { month: 'long', year: 'numeric' }))}</div>
-                <button class="btn icon" data-action="cal-shift" data-n="1" aria-label="Next month">${icon('chevron-right')}</button>
-                ${mk !== curMk ? `<button class="btn sm" data-action="cal-today">Today</button>` : ''}
-                <div class="legend"><span><i style="background:var(--pos)"></i>Income</span><span><i style="background:var(--neg)"></i>Spending</span></div>
+                <div class="legend"><span><i style="background:#1f9d55"></i>Income</span><span><i style="background:#dc4c45"></i>Spending</span></div>
             </div>
-            <div class="cal-grid">${cells}</div>
+            <div class="cal-wrap"><div class="cal-grid">${cells}</div></div>
         </div>
     </div>`;
 }
 function openDayModal(iso) {
     const list = sortedTxs().filter(t => t.date === iso);
-    const v = dayTotals(iso.slice(0, 7))[iso] || { inc: 0, exp: 0 };
+    const v = rangeTotals(iso, iso)[iso] || { inc: 0, exp: 0 };
     openModal({
         title: new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(parseISO(iso)),
         body: `<div class="sumline"><span>In <b class="pos">${money(v.inc)}</b></span><span>Out <b class="neg">${money(v.exp)}</b></span><span>Net <b>${money(v.inc - v.exp, { sign: true })}</b></span></div>
