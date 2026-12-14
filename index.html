@@ -13,6 +13,7 @@
     <script>
         // Apply the Christmas theme before the first paint so it doesn't flash
         try { if (localStorage.getItem('christmasTheme') === '1') document.documentElement.classList.add('christmas'); } catch (e) {}
+        try { if (localStorage.getItem('christmasStill') === '1') document.documentElement.classList.add('xmas-still'); } catch (e) {}
     </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@0.577.0/dist/umd/lucide.min.js"></script>
@@ -4957,6 +4958,7 @@
         /* Desktop stagger for the later menu items (the JS below re-staggers by visible order) */
         #radial-menu-wrapper.active .radial-item-6 { transition-delay: 0.30s; }
         #radial-menu-wrapper.active .radial-item-7 { transition-delay: 0.35s; }
+        #radial-menu-wrapper.active .radial-item-8 { transition-delay: 0.40s; }
 
         /* Layers that only exist while the theme is on */
         #xmas-glow, #xmas-snow, #xmas-lights, #xmas-countdown-wrap { display: none; }
@@ -5061,6 +5063,22 @@
             box-shadow: 0 0 16px rgba(253, 224, 71, .4);
         }
         html.christmas #menu-toggle-christmas svg { color: #fff; }
+
+        /* "Stop animations" button: only in the menu while the theme is on */
+        html:not(.christmas) #menu-toggle-xmas-still { display: none; }
+        #menu-toggle-xmas-still svg { color: #7dd3fc; transition: color .3s; }
+        #menu-toggle-xmas-still .xmas-still-slash {
+            position: absolute; left: 50%; top: 50%; width: 28px; height: 2.5px; border-radius: 2px;
+            background: #ef4444; pointer-events: none;
+            transform: translate(-50%, -50%) rotate(-45deg) scaleX(0);
+            transition: transform .25s ease;
+        }
+        html.xmas-still #menu-toggle-xmas-still svg { color: #94a3b8; }
+        html.xmas-still #menu-toggle-xmas-still .xmas-still-slash { transform: translate(-50%, -50%) rotate(-45deg) scaleX(1); }
+
+        /* Still mode: keep the decorations, drop everything that moves */
+        html.christmas.xmas-still #xmas-snow { display: none; }
+        html.xmas-still .xmas-bulb::after { animation: none; }
 
         /* A festive sticker on each assignment card */
         html.christmas .assignment-item { position: relative; }
@@ -5670,6 +5688,16 @@
                 <div class="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-red-600"></div>
             </div>
         </button>
+
+        <!-- Only visible while the Christmas theme is on: stops the snow and twinkling, keeps the decorations -->
+        <button id="menu-toggle-xmas-still" aria-pressed="false" class="radial-item radial-item-8 relative group rounded-xl bg-white/10 backdrop-blur-md border border-white/20 shadow-lg hover:bg-white/20 transition-colors flex items-center justify-center">
+            <span data-lucide="snowflake" class="w-6 h-6 drop-shadow-md"></span>
+            <span class="xmas-still-slash" aria-hidden="true"></span>
+            <div class="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-3 py-1.5 bg-sky-600 text-white text-xs font-bold rounded-lg shadow-xl opacity-0 group-hover:opacity-100 whitespace-nowrap pointer-events-none transition-opacity z-50">
+                <span id="menu-toggle-xmas-still-label">Stop animations</span>
+                <div class="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-sky-600"></div>
+            </div>
+        </button>
     </div>
 
         <div id="notes-app-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300 z-[70]">
@@ -5897,7 +5925,7 @@
         </div>
     </div>
 
-    <div id="version-timestamp">Last Update 15/12/2026 - 00:27</div>
+    <div id="version-timestamp">Last Update 15/12/2026 - 00:31</div>
     
     <style>
         .custom-scroll::-webkit-scrollbar { height: 8px; }
@@ -9704,8 +9732,10 @@
 /* ====== CHRISTMAS THEME + menu stagger ====== */
 (function () {
     const KEY = 'christmasTheme';
+    const STILL_KEY = 'christmasStill';        // "Stop animations" (per device, same key as daniela.html)
     const root = document.documentElement;
     const isOn = () => root.classList.contains('christmas');
+    const isStill = () => root.classList.contains('xmas-still');
     const ICONS = ['🎄', '🎁', '⛄', '❄️', '🦌', '🔔', '🍪', '⭐', '🧦', '🎅', '🍬', '🕯️'];
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -9841,6 +9871,7 @@
         raf = requestAnimationFrame(tick);
     };
     const startSnow = () => {
+        if (isStill()) { stopSnow(); return; }
         sizeCanvas();
         if (reduceMotion) { drawFlakes(); return; }
         if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
@@ -9883,6 +9914,20 @@
     const updateButton = () => {
         const label = document.getElementById('menu-toggle-christmas-label');
         if (label) label.textContent = isOn() ? 'Turn off Christmas' : 'Christmas';
+    };
+
+    // ---------- "Stop animations" (snow + twinkling lights; decorations stay) ----------
+    const updateStillButton = () => {
+        const b = document.getElementById('menu-toggle-xmas-still');
+        if (b) b.setAttribute('aria-pressed', isStill() ? 'true' : 'false');
+        const label = document.getElementById('menu-toggle-xmas-still-label');
+        if (label) label.textContent = isStill() ? 'Turn animations on' : 'Stop animations';
+    };
+    const setStill = (on) => {
+        root.classList.toggle('xmas-still', on);
+        try { localStorage.setItem(STILL_KEY, on ? '1' : '0'); } catch (e) {}
+        if (isOn()) { if (on) stopSnow(); else startSnow(); }
+        updateStillButton();
     };
 
     // ---------- On / off ----------
@@ -9943,6 +9988,13 @@
             if (typeof window.closeRadialMenu === 'function') window.closeRadialMenu();
             window.toggleChristmas();
         });
+        const still = document.getElementById('menu-toggle-xmas-still');
+        if (still) still.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (typeof window.closeRadialMenu === 'function') window.closeRadialMenu();
+            setStill(!isStill());
+        });
+        updateStillButton();
         const list = document.getElementById('assignment-list');
         if (list) new MutationObserver(() => { if (isOn()) decorateAssignments(); }).observe(list, { childList: true });
 
