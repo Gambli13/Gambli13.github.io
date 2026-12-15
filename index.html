@@ -5707,7 +5707,7 @@
                 <span data-lucide="x" class="w-5 h-5"></span>
             </button>
 
-            <div class="w-72 bg-gray-800/80 flex flex-col border-r border-gray-700 h-full flex-shrink-0 relative z-10">
+            <div id="notes-sidebar" class="w-72 bg-gray-800/80 flex flex-col border-r border-gray-700 h-full flex-shrink-0 relative z-10">
                 <div class="p-5 border-b border-gray-700 flex justify-between items-center bg-gray-800">
                     <h3 class="text-lg font-bold text-white flex items-center"><span data-lucide="book" class="w-5 h-5 mr-2 text-green-400"></span> My Notes</h3>
                     <div class="flex items-center gap-2">
@@ -5718,7 +5718,7 @@
                 <div id="notes-list-container" class="flex-1 overflow-y-auto custom-scroll p-3"></div>
             </div>
 
-            <div class="flex-1 bg-gray-900/90 flex flex-col relative z-0">
+            <div id="notes-main" class="flex-1 bg-gray-900/90 flex flex-col relative z-0 min-w-0">
                 <div id="note-empty-state" class="absolute inset-0 flex flex-col items-center justify-center text-white/40 pointer-events-none">
                     <span data-lucide="notebook-pen" class="w-16 h-16 mb-4 opacity-50"></span>
                     <p class="text-lg font-medium">Select a note or create a new one</p>
@@ -5726,6 +5726,7 @@
 
                 <div id="note-editor-wrap" class="flex-1 flex flex-col min-h-0 min-w-0 transition-opacity is-disabled">
                     <div id="note-toolbar" class="flex items-center gap-1 pl-6 pr-20 py-3 border-b border-gray-700/60 select-none">
+                        <button type="button" id="note-back-btn" class="note-back-btn" title="Back to notes" aria-label="Back to notes"><span data-lucide="chevron-left" class="w-5 h-5"></span><span>Notes</span></button>
                         <button type="button" data-fmt="b" class="note-tb-btn" title="Bold (Ctrl+B)"><span data-lucide="bold" class="w-4 h-4"></span></button>
                         <button type="button" data-fmt="i" class="note-tb-btn" title="Italic (Ctrl+I)"><span data-lucide="italic" class="w-4 h-4"></span></button>
                         <button type="button" data-fmt="u" class="note-tb-btn" title="Underline (Ctrl+U)"><span data-lucide="underline" class="w-4 h-4"></span></button>
@@ -5925,7 +5926,7 @@
         </div>
     </div>
 
-    <div id="version-timestamp">Last Update 15/12/2026 - 00:40</div>
+    <div id="version-timestamp">Last Update 15/12/2026 - 15:35</div>
     
     <style>
         .custom-scroll::-webkit-scrollbar { height: 8px; }
@@ -9102,21 +9103,150 @@
         #calendar-grid .text-xs { font-size: 10px !important; }
         #calendar-grid .p-1\.5 { padding: 2px 3px !important; }
 
-        /* Notes app: stack the sidebar above the editor */
-        #notes-app-modal { padding: .5rem !important; }
-        #notes-app-modal > div { flex-direction: column; height: 92dvh !important; }
-        #notes-app-modal .w-72 {
-            width: 100% !important;
-            height: auto !important;
-            max-height: 38%;
-            border-right: 0 !important;
-            border-bottom: 1px solid rgb(55 65 81);
+        /* Notes app (tablet): taller panel, slimmer list beside the editor */
+        #notes-app-modal { padding: .75rem !important; }
+        #notes-app-modal > div { height: calc(100dvh - 1.5rem) !important; max-width: none !important; }
+        #notes-sidebar { width: 15rem !important; }
+        #notes-sidebar > div:first-child { padding: 1rem 1rem 1rem 1rem !important; }
+        /* The toolbar scrolls sideways instead of squashing; it stops short of the X button */
+        #note-toolbar {
+            padding-left: .75rem !important;
+            padding-right: .5rem !important;
+            margin-right: 3.75rem;
+            overflow-x: auto;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
         }
-        #notes-app-modal .w-72 > div:first-child { padding-right: 4rem !important; } /* clear the X button */
-        #current-note-content { padding: 1rem !important; }
+        #note-toolbar::-webkit-scrollbar { display: none; }
+        #note-toolbar > button, #note-toolbar > span:not(#note-live-people) { flex-shrink: 0; }
+        #current-note-content { padding: 1rem 1.25rem !important; }
+        #note-keys-panel { width: min(22rem, calc(100vw - 2.5rem)) !important; max-height: 60dvh; overflow-y: auto; }
 
-        #weekly-timetable-modal > div { padding: 1rem !important; }
+        #weekly-timetable-modal > div { padding: 1rem !important; max-height: 92dvh; overflow-y: auto; }
         #weekly-timetable-content > div { min-width: 240px !important; width: 240px !important; }
+
+        /* Maps: the "add location" panel slides over the map instead of squeezing it */
+        #maps-modal > div { height: 90dvh !important; }
+        #maps-extension { position: absolute; top: 0; right: 0; bottom: 0; max-width: 100%; box-shadow: -12px 0 30px rgba(0,0,0,.45); }
+
+        /* Next lesson widget: keep the two halves apart when the text wraps */
+        #next-lesson-widget > div { gap: .75rem; }
+        #next-lesson-widget [data-lucide], #next-lesson-widget svg { flex-shrink: 0; }
+        #next-lesson-widget p:last-child { text-align: right; }
+    }
+
+    /* ===================== Tablet (768–1023px) ===================== */
+    @media (min-width: 768px) and (max-width: 1023px) {
+        /* Search / bookmarks across the top, the two side panels next to each other below */
+        body > .scroll-container > .grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            max-width: 56rem;
+            gap: 1.25rem !important;
+        }
+        body > .scroll-container > .grid > .lg\:col-span-3 { grid-column: 1 / -1; }
+        body > .scroll-container > .grid > .lg\:col-span-2 { align-self: start; }
+        body > .scroll-container { padding-left: 1.5rem; padding-right: 1.5rem; }
+    }
+
+    /* ===================== Desktop / landscape tablet ===================== */
+    /* Centre with auto margins instead of align-items so a page taller than the
+       screen (e.g. an iPad in landscape) can still scroll to its top. */
+    @media (min-width: 1024px) {
+        body > .scroll-container { align-items: flex-start !important; }
+        body > .scroll-container > .grid { margin-top: auto; margin-bottom: auto; }
+    }
+
+    /* Back button in the notes toolbar: phones only */
+    .note-back-btn { display: none; }
+
+    /* ===================== Phones (< 768px) ===================== */
+    @media (max-width: 767px) {
+        /* Notes app goes full screen, list and editor are two separate views.
+           --vv-h / --vv-top follow the visible area, so the on-screen keyboard never covers the editor. */
+        #notes-app-modal {
+            padding: 0 !important;
+            top: var(--vv-top, 0px) !important;
+            bottom: auto !important;
+            height: var(--vv-h, 100dvh);
+        }
+        #notes-app-modal > div {
+            height: 100% !important;
+            border-radius: 0 !important;
+            border: 0 !important;
+            flex-direction: column;
+            padding-top: env(safe-area-inset-top);
+        }
+        #close-notes-app-btn { top: calc(.7rem + env(safe-area-inset-top)) !important; right: .75rem !important; }
+
+        #notes-sidebar {
+            width: 100% !important;
+            flex: 1 1 auto;
+            min-height: 0;
+            height: auto !important;
+            border-right: 0 !important;
+        }
+        #notes-sidebar > div:first-child { padding: .85rem 4rem .85rem 1rem !important; } /* clear the X button */
+        #notes-list-container { padding: .75rem .75rem calc(1rem + env(safe-area-inset-bottom)) !important; overscroll-behavior: contain; }
+        #notes-main { display: none; }
+
+        #notes-app-modal.notes-editing #notes-sidebar { display: none !important; }
+        #notes-app-modal.notes-editing #notes-main { display: flex; flex: 1 1 auto; min-height: 0; }
+        #notes-app-modal.notes-editing #close-notes-app-btn { display: none; }
+
+        .note-back-btn {
+            display: inline-flex; align-items: center; gap: .1rem;
+            height: 2.25rem; padding: 0 .6rem 0 .3rem; margin-right: .35rem;
+            border-radius: .6rem; color: #93c5fd; font-size: .9rem; font-weight: 600;
+            background: rgba(255,255,255,.06);
+        }
+        .note-back-btn:active { background: rgba(255,255,255,.14); }
+        /* Phones: wrap onto a second row so Share is always visible (no hidden sideways scroll) */
+        #note-toolbar { margin-right: 0; padding: .5rem .6rem !important; flex-wrap: wrap; row-gap: .35rem; overflow: visible; }
+        #note-toolbar > .w-px { display: none; }
+        #note-share-btn { height: 2.25rem; }
+        #current-note-content { padding: .9rem 1rem 1.5rem !important; overscroll-behavior: contain; }
+        .note-statusbar { gap: .75rem !important; padding-bottom: calc(.375rem + env(safe-area-inset-bottom)) !important; }
+        .note-statusbar > span:nth-child(2) { display: none; } /* "Spaces: 4" */
+        #note-keys-panel { left: .5rem !important; }
+
+        /* Bigger tap targets in the notes list */
+        #notes-list-container .note-row, #notes-list-container .note-folder-header { padding: .7rem .75rem !important; }
+        #notes-list-container .note-row button, #notes-list-container .note-folder-header button { padding: .45rem !important; }
+        #notes-list-container .note-title-input { font-size: .95rem !important; }
+
+        /* Expanded notes (assignment details) */
+        #notes-expanded-modal { padding: .5rem !important; }
+        #notes-expanded-modal > div { height: 88dvh !important; }
+        #notes-expanded-modal > div > div { padding: .9rem !important; }
+
+        /* Smaller paddings on the pop-ups so the content gets the room */
+        #assignment-modal > div, #bookmark-modal > div { padding: 1.25rem !important; }
+        #assignment-modal h3, #bookmark-modal h3 { font-size: 1.3rem !important; margin-bottom: 1rem !important; }
+        #pm-event-modal > div, #note-folder-modal > div, #note-unlock-form,
+        #note-share-modal > div, #note-owner-form { padding: 1.1rem !important; }
+        #assignment-detail-modal > div > div { padding: 1rem !important; }
+        #assignment-detail-modal > div > div:last-child .justify-between,
+        #pm-event-modal .justify-between.mt-6 { flex-wrap: wrap; gap: .5rem; }
+        #assignment-detail-modal > div > div:last-child .justify-between > * { margin-left: 0 !important; }
+        #assignment-detail-modal > div > div:last-child .space-x-3 { margin-left: auto !important; }
+        #f1-modal-content { padding: 1rem !important; }
+        #f1-modal > div { max-height: 90dvh !important; }
+
+        /* Maps header: title on its own line, destination picker underneath */
+        #maps-modal { padding: .5rem !important; }
+        #maps-modal > div > div:first-child { position: relative; padding: .75rem !important; }
+        #maps-modal > div > div:first-child > div:first-child { flex-wrap: wrap; gap: .5rem; }
+        #maps-modal > div > div:first-child > div:first-child > * { margin-left: 0 !important; }
+        #maps-modal h3 { flex-basis: 100%; min-width: 0; padding-right: 5.5rem; font-size: 1rem !important; min-height: 2.25rem; }
+        #maps-title-text { white-space: normal !important; flex-wrap: wrap; }
+        #custom-maps-dropdown-container { flex: 1 1 auto; min-width: 0; }
+        #maps-destination-btn { width: 100% !important; }
+        #maps-modal > div > div:first-child > div:last-child { position: absolute; top: .75rem; right: .75rem; }
+        #maps-extension > div { width: calc(100vw - 1rem) !important; }
+        #maps-extension.w-80 { width: 100% !important; }
+
+        #weekly-timetable-modal { padding: .5rem !important; }
+        #weekly-timetable-modal h2 { font-size: 1.3rem !important; padding-right: 2.5rem; }
     }
 
     /* Touch devices have no hover, so show the hover-only buttons */
@@ -10679,6 +10809,81 @@
     const boot = () => ensureOwner(false).catch(e => console.warn('[share]', e));
     window.addEventListener('noteshare-ready', boot);
     if (NS.ready()) boot();
+})();
+</script>
+
+<script>
+// ===================== Notes on phones: list view <-> editor view =====================
+// Below 768px the notes app shows either the list or the open note, with a back button.
+// Loaded last, so it wraps the final window.openNote / createNewNote (after the sharing wrappers).
+(function () {
+    const phoneMQ = window.matchMedia('(max-width: 767px)');
+    const isTouch = window.matchMedia('(pointer: coarse)').matches;
+    const $ = (id) => document.getElementById(id);
+
+    // Keep the full-screen notes panel inside the visible area when the keyboard opens
+    const vv = window.visualViewport;
+    if (vv) {
+        const root = document.documentElement.style;
+        const syncViewport = () => {
+            root.setProperty('--vv-h', `${Math.round(vv.height)}px`);
+            root.setProperty('--vv-top', `${Math.round(vv.offsetTop)}px`);
+        };
+        vv.addEventListener('resize', syncViewport);
+        vv.addEventListener('scroll', syncViewport);
+        syncViewport();
+    }
+
+    const init = () => {
+        const modal = $('notes-app-modal');
+        const empty = $('note-empty-state');
+        if (!modal || !empty) return;
+
+        // The "select a note" placeholder is hidden exactly while a note is loaded
+        const noteIsOpen = () => empty.classList.contains('hidden');
+        const setEditing = (on) => modal.classList.toggle('notes-editing', !!on);
+
+        // When the open note goes away (deleted, locked, moved out of reach), go back to the list
+        new MutationObserver(() => { if (!noteIsOpen()) setEditing(false); })
+            .observe(empty, { attributes: true, attributeFilter: ['class'] });
+
+        // Opening an existing note on a phone shouldn't pop the keyboard up straight away;
+        // a brand-new note still gets focus so you can start typing.
+        let allowFocus = false;
+        const origOpen = window.openNote;
+        if (typeof origOpen === 'function') {
+            window.openNote = async (...args) => {
+                const ed = window.noteEditor;
+                const keepFocus = allowFocus || !isTouch || !phoneMQ.matches;
+                allowFocus = false;
+                const realFocus = ed && ed.focus;
+                if (ed && !keepFocus) ed.focus = () => {};
+                try {
+                    return await origOpen(...args);
+                } finally {
+                    if (ed) ed.focus = realFocus;
+                    if (noteIsOpen()) setEditing(true);
+                }
+            };
+        }
+        const origCreate = window.createNewNote;
+        if (typeof origCreate === 'function') {
+            window.createNewNote = async (...args) => {
+                allowFocus = true;
+                try { return await origCreate(...args); } finally { allowFocus = false; }
+            };
+        }
+
+        $('note-back-btn')?.addEventListener('click', async () => {
+            if (await window.saveCurrentNote() === false) return;
+            if (document.activeElement && modal.contains(document.activeElement)) document.activeElement.blur();
+            setEditing(false);
+            window.renderNotesSidebar();
+        });
+    };
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
 })();
 </script>
 </body>
